@@ -2,6 +2,7 @@
 
 namespace Drupal\anonymous_login_extranet\Form;
 
+use Drupal\anonymous_login_extranet\ConfiguredPaths;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -49,7 +50,7 @@ class AnonymousLoginExtranetSettings extends ConfigFormBase {
    */
   public function buildForm(array $form, FormStateInterface $form_state) {
     $config = $this->config('anonymous_login_extranet.settings');
-    $paths = $config->get('paths') ?? [];
+    $paths = ConfiguredPaths::normalize($config->get('paths'));
     $form['paths'] = [
       '#type' => 'textarea',
       '#title' => $this->t('Page paths'),
@@ -57,13 +58,13 @@ class AnonymousLoginExtranetSettings extends ConfigFormBase {
       '#description' => $this->t('Enter a list of page paths that will force anonymous users to login before viewing. After logging in, they will be redirected back to the requested page. Enter each path on a different line. Wildcards (*) can be used. Prefix a path with ~ (tilde) to exclude it from being redirected.'),
     ];
     // *** Begin Anonymous Login Extranet change
-	$form['ip_exceptions'] = [
-      '#type' => 'textarea',
-      '#title' => $this->t('Internal IP Addresses'),
-      '#default_value' => $config->get('ip_exceptions'),
-      '#description' => $this->t('Enter a list of internal IP addresses. Anonymous users from these IP addresses will not be forced to login. Enter each IP address on a different line. IP address ranges can also be entered using the format \'192.168.0.0 - 192.168.255.255\'.'),
-    ];
-	// *** End Anonymous Login Extranet change
+    $form['ip_exceptions'] = [
+        '#type' => 'textarea',
+        '#title' => $this->t('Internal IP Addresses'),
+        '#default_value' => $config->get('ip_exceptions'),
+        '#description' => $this->t('Enter a list of internal IP addresses. Anonymous users from these IP addresses will not be forced to login. Enter each IP address on a different line. IP address ranges can also be entered using the format \'192.168.0.0 - 192.168.255.255\'.'),
+      ];
+    // *** End Anonymous Login Extranet change
     $form['login_path'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Login page path'),
@@ -86,7 +87,7 @@ class AnonymousLoginExtranetSettings extends ConfigFormBase {
   public function validateForm(array &$form, FormStateInterface $form_state) {
     parent::validateForm($form, $form_state);
 
-	// *** Begin Anonymous Login Extranet change
+    // *** Begin Anonymous Login Extranet change
     // IP address range validation.
     $ip_exceptions = $form_state->getValue('ip_exceptions');
     if (strlen($ip_exceptions)) {
@@ -112,10 +113,9 @@ class AnonymousLoginExtranetSettings extends ConfigFormBase {
         }
       }
     }
-	// *** End Anonymous Login Extranet change
+    // *** End Anonymous Login Extranet change
     
-    $paths = array_filter(array_map('trim', explode(PHP_EOL, $form_state->getValue('paths'))));
-    $form_state->setValue('paths', $paths);
+    $form_state->setValue('paths', ConfiguredPaths::normalize($form_state->getValue('paths')));
 
     // Login page path validation.
     $path = $this->pathValidator
@@ -137,9 +137,9 @@ class AnonymousLoginExtranetSettings extends ConfigFormBase {
 
     $this->config('anonymous_login_extranet.settings')
       ->set('paths', $form_state->getValue('paths'))
-	  // *** Begin Anonymous Login Extranet change
+	    // *** Begin Anonymous Login Extranet change
       ->set('ip_exceptions', $form_state->getValue('ip_exceptions'))
-	  // *** End Anonymous Login Extranet change
+	    // *** End Anonymous Login Extranet change
       ->set('login_path', $form_state->getValue('login_path'))
       ->set('message', $form_state->getValue('message'))
       ->save();

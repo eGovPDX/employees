@@ -3,15 +3,19 @@
 namespace Drupal\anonymous_login_extranet\EventSubscriber;
 
 use Symfony\Component\HttpKernel\Event\RequestEvent;
+use Drupal\anonymous_login_extranet\ConfiguredPaths;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Messenger\MessengerTrait;
 use Drupal\Core\Path\CurrentPathStack;
 use Drupal\Core\Path\PathMatcherInterface;
 use Drupal\Core\Path\PathValidatorInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
+use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Core\State\StateInterface;
 use Drupal\Core\Url;
+use Drupal\language\ConfigurableLanguageManagerInterface;
+use Drupal\language\Plugin\LanguageNegotiation\LanguageNegotiationUrl;
 use Drupal\path_alias\AliasManagerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 // *** Begin Anonymous Login Extranet change
@@ -85,6 +89,13 @@ class AnonymousLoginExtranetSubscriber implements EventSubscriberInterface {
    */
   protected $currentPath;
 
+  /**
+   * The language manager.
+   *
+   * @var \Drupal\Core\Language\LanguageManagerInterface|null
+   */
+  protected $languageManager;
+
   // *** Begin Anonymous Login Extranet change
   /**
    * @var \Symfony\Component\HttpFoundation\Request
@@ -122,12 +133,14 @@ class AnonymousLoginExtranetSubscriber implements EventSubscriberInterface {
    * @param Symfony\Component\HttpFoundation\RequestStack $request_stack
    *   The request stack object.
    * *** End Anonymous Login Extranet change
+   * @param \Drupal\Core\Language\LanguageManagerInterface|null $language_manager
+   *   (Optional) The language manager.
    * @param string $sapi
    *   (Optional) The Server API for this build of PHP.
    *   We need it to prevent skipping during tests.
    */
   // *** Begin Anonymous Login Extranet change
-  public function __construct(ConfigFactoryInterface $config_factory, StateInterface $state, AccountProxyInterface $current_user, PathMatcherInterface $path_matcher, AliasManagerInterface $alias_manager, ModuleHandlerInterface $module_handler, PathValidatorInterface $path_validator, CurrentPathStack $current_path, RequestStack $request_stack, $sapi = PHP_SAPI) {
+  public function __construct(ConfigFactoryInterface $config_factory, StateInterface $state, AccountProxyInterface $current_user, PathMatcherInterface $path_matcher, AliasManagerInterface $alias_manager, ModuleHandlerInterface $module_handler, PathValidatorInterface $path_validator, CurrentPathStack $current_path, RequestStack $request_stack, ?LanguageManagerInterface $language_manager = NULL, $sapi = PHP_SAPI) {
     $this->configFactory = $config_factory;
     $this->state = $state;
     $this->currentUser = $current_user;
@@ -137,6 +150,7 @@ class AnonymousLoginExtranetSubscriber implements EventSubscriberInterface {
     $this->pathValidator = $path_validator;
     $this->currentPath = $current_path;
     $this->request = $request_stack->getCurrentRequest();
+    $this->languageManager = $language_manager;
     $this->sapi = $sapi;
   }
   // *** End Anonymous Login Extranet change
@@ -198,11 +212,29 @@ class AnonymousLoginExtranetSubscriber implements EventSubscriberInterface {
     // Base path. This is used if Drupal is installed in a subdirectory.
     $base_path = $request->getBasePath();
 
+    // This subscriber runs before routing, so the current path still contains
+    // the URL language prefix (e.g. "/uk/node/1"). Strip it, so path matching
+    // and alias lookups work on the language-neutral path.
+    $path = $this->currentPath->getPath($request);
+    // Symfony versions released before November 2025 return a path without a
+    // leading slash for requests such as "/index.phpfoo", which the alias
+    // manager does not accept. Add the slash, as newer versions do.
+    if (substr($path, 0, 1) !== '/') {
+      $path = '/' . $path;
+    }
+    [$language_prefix, $request_path] = $this->splitLanguagePrefix($path);
+
     // Determine the current path and alias.
     $current_path = $this
       ->aliasManager
-      ->getPathByAlias($this->currentPath->getPath($request));
-    $current_path = $base_path ? $base_path . $current_path : $current_path;
+      ->getPathByAlias($request_path);
+    // The front page is requested either as "/" or by its own path. Both are
+    // matched by the "<front>" keyword in the configured paths.
+    $front_page = $this->configFactory->get('system.site')->get('page.front');
+    $is_front_page = $current_path === '/' || $current_path === $front_page;
+    // Both paths are relative to the base path, so they can be matched
+    // against the configured paths and looked up as aliases. The base path is
+    // only added to the URLs built from them.
     $current = [
       'path' => $current_path,
       'alias' => $this->aliasManager->getAliasByPath($current_path),
@@ -213,8 +245,11 @@ class AnonymousLoginExtranetSubscriber implements EventSubscriberInterface {
       return;
     }
 
-    $login_page = '/user/login';
-    $login_page = $base_path ? $base_path . $login_page : $login_page;
+    // The login page URL to redirect to.
+    $login_page = $base_path . '/user/login';
+    // The login page path without the base path and language prefix, used for
+    // comparison with the current path.
+    $login_path = '/user/login';
 
     // Validate path to prevent system error if path doesn't exist
     // or it was deleted for some reason.
@@ -224,36 +259,19 @@ class AnonymousLoginExtranetSubscriber implements EventSubscriberInterface {
       // We use this method to get the path with current language prefix
       // if site is multilingual.
       $login_page = Url::fromUserInput('/' . $valid_url->getInternalPath())->toString();
+      $login_path = '/' . $valid_url->getInternalPath();
     }
 
     // Ignore the user login page.
-    if ($current['path'] == $login_page) {
+    if ($current['path'] == $login_path) {
       return;
     }
 
-    // Convert the path to the front page token, if needed.
-    $front_page = $this->configFactory->get('system.site')->get('page.front');
-    $current['path'] = ($current['path'] != $front_page) ? $current['path'] : '<front>';
-
-    // Track if we should redirect.
-    $redirect = FALSE;
-
-    // Iterate the current path and alias.
-    foreach ($current as $check) {
-      // Remove the leading or trailer slash.
-      $check = $this->pathSlashCut($check);
-
-      // Redirect if the path is a match for included paths.
-      if ($this->pathMatcher->matchPath($check, implode(PHP_EOL, $paths['include']))) {
-        $redirect = TRUE;
-      }
-      // Do not redirect if the path is a match for excluded paths.
-      if (!empty($paths['exclude']) && $this->pathMatcher->matchPath($check, implode(PHP_EOL, $paths['exclude']))) {
-        $redirect = FALSE;
-        // Matching an excluded path is a hard-stop.
-        break;
-      }
-    }
+    // Match both the system path and the alias, without leading or trailing
+    // slashes. Redirect if either is included, unless either is excluded.
+    $checks = array_map([$this, 'pathSlashCut'], array_values($current));
+    $redirect = $this->matchPaths($checks, $paths['include'], $is_front_page)
+      && !$this->matchPaths($checks, $paths['exclude'], $is_front_page);
 
     // See if we're going to redirect.
     if ($redirect) {
@@ -262,10 +280,13 @@ class AnonymousLoginExtranetSubscriber implements EventSubscriberInterface {
         $this->messenger()->addStatus($message);
       }
 
-      // Ensure the query is also passed along.
+      // Ensure the query is also passed along. Use the query string of the
+      // request rather than the query parameters, which other code can change
+      // without changing the query string.
       $query = '';
-      if ($request->query->count()) {
-        $query = '?' . str_replace('&', '%26', $request->getQueryString());
+      $query_string = $request->getQueryString();
+      if ($query_string !== NULL) {
+        $query = '?' . str_replace('&', '%26', $query_string);
       }
 
       // Remove destination parameter from current request
@@ -275,7 +296,10 @@ class AnonymousLoginExtranetSubscriber implements EventSubscriberInterface {
       }
 
       // Redirect to the login, keeping the requested alias as the destination.
-      $event->setResponse(new RedirectResponse($login_page . '?destination=' . $current['alias'] . $query));
+      // Keep the language prefix, so the user returns to the page in the
+      // language they requested it in.
+      $destination = $this->addLanguagePrefix($current['alias'], $language_prefix, $base_path);
+      $event->setResponse(new RedirectResponse($login_page . '?destination=' . $destination . $query));
     }
   }
 
@@ -297,7 +321,8 @@ class AnonymousLoginExtranetSubscriber implements EventSubscriberInterface {
     ];
 
     // Fetch the stored paths set in the admin settings.
-    if ($config_paths = $this->configFactory->get('anonymous_login_extranet.settings')->get('paths')) {
+    $config_paths = ConfiguredPaths::normalize($this->configFactory->get('anonymous_login_extranet.settings')->get('paths'));
+    if ($config_paths) {
       // Iterate each path and determine if the path should be included
       // or excluded.
       foreach ($config_paths as $path) {
@@ -322,6 +347,99 @@ class AnonymousLoginExtranetSubscriber implements EventSubscriberInterface {
     $this->moduleHandler->alter('anonymous_login_extranet_paths', $paths);
 
     return $paths;
+  }
+
+  /**
+   * Splits the URL language prefix off a path.
+   *
+   * @param string $path
+   *   A path, e.g. "/uk/node/1".
+   *
+   * @return array
+   *   An array with two values: the language prefix ("uk", or an empty string
+   *   when the path has no language prefix) and the path without the prefix
+   *   ("/node/1").
+   */
+  protected function splitLanguagePrefix($path) {
+    $prefixes = $this->getLanguagePrefixes();
+    if ($prefixes) {
+      $parts = explode('/', ltrim($path, '/'), 2);
+      if (in_array($parts[0], $prefixes, TRUE)) {
+        return [$parts[0], '/' . ($parts[1] ?? '')];
+      }
+    }
+    return ['', $path];
+  }
+
+  /**
+   * Builds a URL path from a path, the base path and a language prefix.
+   *
+   * @param string $path
+   *   The path, relative to the base path.
+   * @param string $prefix
+   *   The language prefix. Nothing is added when empty.
+   * @param string $base_path
+   *   (Optional) The base path of the site.
+   *
+   * @return string
+   *   The path with the base path and the language prefix.
+   */
+  protected function addLanguagePrefix($path, $prefix, $base_path = '') {
+    if ($prefix === '') {
+      return $base_path . $path;
+    }
+    $path = ltrim($path, '/');
+    return $base_path . '/' . $prefix . ($path !== '' ? '/' . $path : '');
+  }
+
+  /**
+   * Gets the URL language prefixes, if path prefix negotiation is used.
+   *
+   * @return string[]
+   *   The non-empty language prefixes, keyed by language code. Empty when the
+   *   site is not multilingual or does not use path prefixes.
+   */
+  protected function getLanguagePrefixes() {
+    if (!$this->languageManager instanceof ConfigurableLanguageManagerInterface || !$this->languageManager->isMultilingual()) {
+      return [];
+    }
+    $config = $this->configFactory->get('language.negotiation')->get('url');
+    if (($config['source'] ?? NULL) !== LanguageNegotiationUrl::CONFIG_PATH_PREFIX) {
+      return [];
+    }
+    return array_filter($config['prefixes'] ?? [], 'strlen');
+  }
+
+  /**
+   * Checks whether any of the given paths matches any of the patterns.
+   *
+   * @param string[] $checks
+   *   The paths to check, without leading or trailing slashes.
+   * @param string[] $patterns
+   *   The patterns, without leading or trailing slashes.
+   * @param bool $is_front_page
+   *   Whether the current page is the front page.
+   *
+   * @return bool
+   *   TRUE if a path matches a pattern, FALSE otherwise.
+   */
+  protected function matchPaths(array $checks, array $patterns, bool $is_front_page): bool {
+    if (!$patterns) {
+      return FALSE;
+    }
+    // The path matcher replaces "<front>" with the front page path including
+    // its leading slash, which never matches the slash-less paths used here.
+    // Handle the keyword directly instead.
+    if ($is_front_page && in_array('<front>', $patterns, TRUE)) {
+      return TRUE;
+    }
+    $patterns = implode(PHP_EOL, $patterns);
+    foreach ($checks as $check) {
+      if ($this->pathMatcher->matchPath($check, $patterns)) {
+        return TRUE;
+      }
+    }
+    return FALSE;
   }
 
   // *** Begin Anonymous Login Extranet change
