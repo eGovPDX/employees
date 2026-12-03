@@ -5,6 +5,8 @@
  * This is the module to redirect anonymous user to the login page.
  */
 
+use Drupal\Core\Cache\Cache;
+use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Routing\RouteMatchInterface;
 
 /**
@@ -27,5 +29,26 @@ function anonymous_login_extranet_help($route_name, RouteMatchInterface $route_m
       $output .= '</dl>';
 
       return $output;
+  }
+}
+
+/**
+ * Implements hook_form_FORM_ID_alter() for system_site_maintenance_mode.
+ */
+function anonymous_login_extranet_form_system_site_maintenance_mode_alter(array &$form, FormStateInterface $form_state, $form_id) {
+  $form['#submit'][] = 'anonymous_login_extranet_maintenance_mode_submit';
+}
+
+/**
+ * Submit handler for the site maintenance mode form.
+ *
+ * Pages served to anonymous users before maintenance mode was toggled stay in
+ * the page cache, so anonymous users would keep getting them (e.g. the login
+ * page) instead of the maintenance page. Invalidate cached responses whenever
+ * the maintenance mode setting changes.
+ */
+function anonymous_login_extranet_maintenance_mode_submit(array &$form, FormStateInterface $form_state) {
+  if ((bool) $form['maintenance_mode']['#default_value'] !== (bool) $form_state->getValue('maintenance_mode')) {
+    Cache::invalidateTags(['http_response']);
   }
 }

@@ -26,6 +26,11 @@ settings:
   hide_email_address_warning: false
   prompt: {  }
   subject_key: sub
+  verify_id_token: strict
+  issuer: 'https://login.microsoftonline.com/636d7808-73c9-41a7-97aa-8c4733642141/v2.0'
+  jwks_uri: 'https://login.microsoftonline.com/636d7808-73c9-41a7-97aa-8c4733642141/discovery/v2.0/keys'
+  id_token_signing_algorithms:
+    - RS256
   redirect_url: ''
   enable_single_sign_out: 0
   override_name: '0'
