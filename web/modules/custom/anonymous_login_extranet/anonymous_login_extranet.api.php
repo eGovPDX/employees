@@ -28,6 +28,7 @@ function hook_anonymous_login_extranet_paths_alter(array &$paths) {
   $paths['exclude'][] = '/node/*';
 }
 
+// *** Begin Anonymous Login Extranet change
 /**
  * Alters the list of IP address ranges.
  *
@@ -39,6 +40,7 @@ function hook_anonymous_login_extranet_paths_alter(array &$paths) {
 function hook_anonymous_login_extranet_ip_ranges_alter(array &$ip_ranges) {
 
 }
+// *** End Anonymous Login Extranet change
 
 /**
  * @} End of "addtogroup hooks".
