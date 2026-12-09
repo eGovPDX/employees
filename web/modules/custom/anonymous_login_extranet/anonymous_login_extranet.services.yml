@@ -6,3 +6,11 @@ services:
     # *** End Anonymous Login Extranet change
     tags:
       - { name: event_subscriber }
+
+  Drupal\anonymous_login_extranet\Hook\AnonymousLoginExtranetHelpHooks:
+    class: Drupal\anonymous_login_extranet\Hook\AnonymousLoginExtranetHelpHooks
+    autowire: true
+
+  Drupal\anonymous_login_extranet\Hook\AnonymousLoginExtranetMaintenanceModeHooks:
+    class: Drupal\anonymous_login_extranet\Hook\AnonymousLoginExtranetMaintenanceModeHooks
+    autowire: true

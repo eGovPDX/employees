@@ -3,4 +3,7 @@ _core:
 index_workers: 8
 worker_batch_size: 100
 max_batches_worker_respawn: 4
-drush: drush
+poll_interval_ms: 250
+stall_timeout_seconds: 300
+log_retention_hours: 24
+drush: ''

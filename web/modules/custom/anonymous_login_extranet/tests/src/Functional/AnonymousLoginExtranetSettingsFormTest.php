@@ -43,21 +43,22 @@ class AnonymousLoginExtranetSettingsFormTest extends BrowserTestBase {
    * Tests module settings form.
    */
   public function testForm() {
-    $this->drupalGet('admin/config/user-interface/anonymous-login');
+    $this->drupalGet('admin/config/user-interface/anonymous-login-extranet');
     $this->assertSession()->statusCodeEquals(403);
 
-    $this->drupalLogin($this->drupalCreateUser(['administer Anonymous Login for Extranet settings']));
+    $this->drupalLogin($this->drupalCreateUser(['administer anonymous login extranet settings']));
 
-    $this->drupalGet('admin/config/user-interface/anonymous-login_wrong');
+    $this->drupalGet('admin/config/user-interface/anonymous-login-extranet_wrong');
     $this->assertSession()->statusCodeEquals(404);
 
-    $this->drupalGet('admin/config/user-interface/anonymous-login');
+    $this->drupalGet('admin/config/user-interface/anonymous-login-extranet');
     $this->assertSession()->statusCodeEquals(200);
 
     $edit = [
       'paths' => '*' . PHP_EOL . '~/user/register',
       'login_path' => '/some-wrong-login-path',
       'message' => 'Test login message.',
+      'validate_paths' => TRUE,
     ];
     // Test login path validation.
     $this->submitForm($edit, 'Save configuration');
@@ -77,12 +78,13 @@ class AnonymousLoginExtranetSettingsFormTest extends BrowserTestBase {
     $this->submitForm($edit, 'Save configuration');
     $this->assertSession()->pageTextContains('The configuration options have been saved.');
 
-    $this->drupalGet('admin/config/user-interface/anonymous-login');
+    $this->drupalGet('admin/config/user-interface/anonymous-login-extranet');
     $this->assertSession()->statusCodeEquals(200);
 
     $this->assertSession()->fieldValueEquals('paths', '*' . PHP_EOL . '~/user/register');
     $this->assertSession()->fieldValueEquals('login_path', '/node/1');
     $this->assertSession()->fieldValueEquals('message', 'Test login message.');
+    $this->assertSession()->fieldValueEquals('validate_paths', '1');
   }
 
 }

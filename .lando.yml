@@ -127,7 +127,7 @@ tooling:
       - database: echo "Importing database..."
       - database: cd /app && /helpers/sql-import.sh artifacts/database.tar.gz
   refresh:
-    description: Refresh branch by installing Composer dependencies and importing Drupal config, etc. Run after every merge from master.
+    description: CUSTOM Refresh branch by installing Composer dependencies and importing Drupal config, etc. Run after every merge from master.
     cmd:
       - appserver: /bin/bash -c "if [[ \$(composer install --dry-run -d /app --no-interaction 2>&1 | grep -oPc 'Removing drupal/\w+') -gt 0 ]]; then { echo Composer is about to remove one or more modules... Let\'s disable them in Drupal first.; for module in \$(composer install --dry-run -d /app --no-interaction 2>&1 | grep -oP 'Removing drupal/\K\w+'); do { echo Disabling \$module...; drush pmu \$module -y;} done } fi"
       - appserver: echo "Installing Composer dependencies..."
@@ -143,6 +143,23 @@ tooling:
       - node: echo "Building theme asset files..."
       - node: npm -C /app/web/themes/custom/westy install
       - node: npm -C /app/web/themes/custom/westy run build
+  cupex:
+    description: CUSTOM Composer update, database update, and config export to get a clean module or theme update
+    cmd:
+      - appserver: echo "Updating Composer dependencies..."
+      - appserver: composer update -W
+      - appserver: echo "Run database updates..."
+      - appserver: drush updb -y
+      - appserver: echo "Exporting Drupal config..."
+      - appserver: drush cex -y
+  update-core:
+    description: CUSTOM Updates Drupal core to latest version
+    cmd:
+      - appserver: composer update "drupal/core-*" --with-all-dependencies
+      - appserver: drush cr -y
+      - appserver: drush updb -y
+      - appserver: drush cex -y
+      - appserver: drush cr -y
   index:
     description: CUSTOM Index the Solr search index (finish just what is left un-indexed)
     service: appserver
@@ -155,23 +172,14 @@ tooling:
     service: appserver
     cmd:
       - echo "Reindexing the Solr server..."
-      - echo "(This runs in the background and will take several minutes to complete. Use 'lando stillindexing' to check progress.)"
-      - drush --root=/app/web sapi-fast full_index reindex
-  stillindexing:
-    description: CUSTOM Check if Solr indexing is still in progress
+      - drush --root=/app/web sapi-fast full_index reindex --progress
+  install-certs:
+    description: CUSTOM Installs City of Portland certificate authority certificates used for TLS decryption
     service: appserver
     cmd:
-      - echo "Indexing is still in progress if the following number is greater than 0:"
-      - ps -ef | grep -c "php\ /app/vendor/bin/drush.*search-api-index-fast-queue"
-  cupex:
-    description: Custom Composer update, database update, and config export to get a clean module or theme update
-    cmd:
-      - appserver: echo "Updating Composer dependencies..."
-      - appserver: composer update -W
-      - appserver: echo "Run database updates..."
-      - appserver: drush updb -y
-      - appserver: echo "Exporting Drupal config..."
-      - appserver: drush cex -y
+      - /bin/sh -c "cp /app/cop_ca_*.crt /usr/local/share/ca-certificates/"
+      - update-ca-certificates
+    user: root
   xdebug-on:
     service: appserver
     description: CUSTOM Enable xdebug for nginx.
@@ -182,18 +190,3 @@ tooling:
     description: CUSTOM Disable xdebug for nginx.
     cmd: rm /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini && pkill -o -USR2 php-fpm && echo "Disabling xdebug"
     user: root
-  install-certs:
-    description: CUSTOM Installs City of Portland certificate authority certificates used for TLS decryption
-    service: appserver
-    cmd:
-      - /bin/sh -c "cp /app/cop_ca_*.crt /usr/local/share/ca-certificates/"
-      - update-ca-certificates
-    user: root
-  update-core:
-    description: CUSTOM Updates Drupal core to latest version
-    cmd:
-      - appserver: composer update "drupal/core-*" --with-all-dependencies
-      - appserver: drush cr -y
-      - appserver: drush updb -y
-      - appserver: drush cex -y
-      - appserver: drush cr -y

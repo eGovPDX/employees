@@ -57,6 +57,12 @@ class AnonymousLoginExtranetSettings extends ConfigFormBase {
       '#default_value' => $paths ? implode(PHP_EOL, $paths) : '',
       '#description' => $this->t('Enter a list of page paths that will force anonymous users to login before viewing. After logging in, they will be redirected back to the requested page. Enter each path on a different line. Wildcards (*) can be used. Prefix a path with ~ (tilde) to exclude it from being redirected.'),
     ];
+    $form['validate_paths'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Only redirect paths that exist'),
+      '#default_value' => (bool) $config->get('validate_paths'),
+      '#description' => $this->t('Do not redirect requests for paths that do not exist, so that anonymous users get the "Page not found" page instead of the login page. When unchecked, they are redirected to the login page and get "Page not found" after logging in.'),
+    ];
     // *** Begin Anonymous Login Extranet change
     $form['ip_exceptions'] = [
         '#type' => 'textarea',
@@ -137,6 +143,7 @@ class AnonymousLoginExtranetSettings extends ConfigFormBase {
 
     $this->config('anonymous_login_extranet.settings')
       ->set('paths', $form_state->getValue('paths'))
+      ->set('validate_paths', (bool) $form_state->getValue('validate_paths'))
 	    // *** Begin Anonymous Login Extranet change
       ->set('ip_exceptions', $form_state->getValue('ip_exceptions'))
 	    // *** End Anonymous Login Extranet change

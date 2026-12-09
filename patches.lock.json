@@ -1,5 +1,5 @@
 {
-    "_hash": "e60311f43cb1fe537d4e3c7d95c76f4192db1fc76b4daa45cbe40e91823334ea",
+    "_hash": "980f6340ceee6a3774a1c14e617d63e6375ed69685634cb36d25cc0c20824e64",
     "patches": {
         "drupal/core": [
             {
@@ -287,24 +287,24 @@
                 }
             }
         ],
-        "drupal/search_api_group_filtering": [
+        "drupal/search_api_solr": [
             {
-                "package": "drupal/search_api_group_filtering",
-                "description": "3029582 - Fix handling of Views filter groups",
-                "url": "https://www.drupal.org/files/issues/2022-07-30/3029582-13--fix_views_filter_groups_handling.patch",
-                "sha256": "30f0d2d6196568748636ff6ea849fd79a93d933658513438e0ea61d2e70646e3",
+                "package": "drupal/search_api_solr",
+                "description": "3636939 - Add the array return type hint to Terms::getAutocompleteSuggestions() ",
+                "url": "https://git.drupalcode.org/project/search_api_solr/-/merge_requests/102.patch",
+                "sha256": "d23369f1fb4133ec983f89f67e6c593d5d88e0bdbbc8e23f8ebbe26e9835da62",
                 "depth": 1,
                 "extra": {
                     "provenance": "patches-file:patches.json"
                 }
             }
         ],
-        "drupal/show_email": [
+        "drupal/search_api_group_filtering": [
             {
-                "package": "drupal/show_email",
-                "description": "3485932 - D11 compatibility of show email address",
-                "url": "https://www.drupal.org/files/issues/2025-10-21/show_email-d11-compatibility.patch",
-                "sha256": "5468e2a7014ec07838f7896640477dc91cc3feb7cd1623f86485ac037fb84d2f",
+                "package": "drupal/search_api_group_filtering",
+                "description": "3029582 - Fix handling of Views filter groups",
+                "url": "https://www.drupal.org/files/issues/2022-07-30/3029582-13--fix_views_filter_groups_handling.patch",
+                "sha256": "30f0d2d6196568748636ff6ea849fd79a93d933658513438e0ea61d2e70646e3",
                 "depth": 1,
                 "extra": {
                     "provenance": "patches-file:patches.json"
@@ -339,8 +339,8 @@
             {
                 "package": "smillart/wai-aria-patterns-and-widgets",
                 "description": "POWR-1879 Set hidden value to until-found",
-                "url": "https://github.com/smillart/WAI-ARIA-Patterns-And-Widgets/pull/22.patch",
-                "sha256": "936e2fcaa44ece382bf6833530783f8f2190a1870cf2fedb025d5a2231568138",
+                "url": "https://github.com/smillart/WAI-ARIA-Patterns-And-Widgets/pull/22.diff",
+                "sha256": "721db6979b0eb9f6fa9f423bb430b1c430a4fd8bb25b7fb17cb3dde698104717",
                 "depth": 1,
                 "extra": {
                     "provenance": "patches-file:patches.json"
