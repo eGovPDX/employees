@@ -24,3 +24,13 @@ function anonymous_login_extranet_post_update_paths_string_to_list() {
     $config->set('paths', ConfiguredPaths::normalize($config->get('paths')))->save();
   }
 }
+
+/**
+ * Adds the setting for only redirecting paths that exist.
+ */
+function anonymous_login_extranet_post_update_add_validate_paths() {
+  $config = \Drupal::configFactory()->getEditable('anonymous_login_extranet.settings');
+  if ($config->get('validate_paths') === NULL) {
+    $config->set('validate_paths', FALSE)->save();
+  }
+}

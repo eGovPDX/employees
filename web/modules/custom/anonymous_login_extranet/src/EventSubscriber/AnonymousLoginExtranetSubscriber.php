@@ -4,6 +4,7 @@ namespace Drupal\anonymous_login_extranet\EventSubscriber;
 
 use Symfony\Component\HttpKernel\Event\RequestEvent;
 use Drupal\anonymous_login_extranet\ConfiguredPaths;
+use Drupal\Component\Utility\UrlHelper;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Messenger\MessengerTrait;
 use Drupal\Core\Path\CurrentPathStack;
@@ -133,14 +134,22 @@ class AnonymousLoginExtranetSubscriber implements EventSubscriberInterface {
    * @param Symfony\Component\HttpFoundation\RequestStack $request_stack
    *   The request stack object.
    * *** End Anonymous Login Extranet change
-   * @param \Drupal\Core\Language\LanguageManagerInterface|null $language_manager
-   *   (Optional) The language manager.
-   * @param string $sapi
+   * @param \Drupal\Core\Language\LanguageManagerInterface|string|false|null $language_manager
+   *   (Optional) The language manager. Until 8.x-2.2 the Server API was passed
+   *   here, which is deprecated.
+   * @param string|false $sapi
    *   (Optional) The Server API for this build of PHP.
    *   We need it to prevent skipping during tests.
    */
   // *** Begin Anonymous Login Extranet change
-  public function __construct(ConfigFactoryInterface $config_factory, StateInterface $state, AccountProxyInterface $current_user, PathMatcherInterface $path_matcher, AliasManagerInterface $alias_manager, ModuleHandlerInterface $module_handler, PathValidatorInterface $path_validator, CurrentPathStack $current_path, RequestStack $request_stack, ?LanguageManagerInterface $language_manager = NULL, $sapi = PHP_SAPI) {
+  public function __construct(ConfigFactoryInterface $config_factory, StateInterface $state, AccountProxyInterface $current_user, PathMatcherInterface $path_matcher, AliasManagerInterface $alias_manager, ModuleHandlerInterface $module_handler, PathValidatorInterface $path_validator, CurrentPathStack $current_path, RequestStack $request_stack, $language_manager = NULL, $sapi = PHP_SAPI) {
+    // Until 8.x-2.2 the Server API was the ninth argument. Keep accepting it
+    // there, so that code written for that signature does not break.
+    if ($language_manager !== NULL && !$language_manager instanceof LanguageManagerInterface) {
+      @trigger_error('Passing the Server API as the ninth argument to ' . __METHOD__ . '() is deprecated in anonymous_login:8.x-2.4 and is removed from anonymous_login:3.0.0. Pass the language manager as the ninth argument and the Server API as the tenth instead. See https://www.drupal.org/project/anonymous_login/issues/3607104', E_USER_DEPRECATED);
+      $sapi = $language_manager;
+      $language_manager = NULL;
+    }
     $this->configFactory = $config_factory;
     $this->state = $state;
     $this->currentUser = $current_user;
@@ -270,8 +279,32 @@ class AnonymousLoginExtranetSubscriber implements EventSubscriberInterface {
     // Match both the system path and the alias, without leading or trailing
     // slashes. Redirect if either is included, unless either is excluded.
     $checks = array_map([$this, 'pathSlashCut'], array_values($current));
+    // Before 8.x-2.3 the paths were matched with their language prefix, so
+    // sites can have patterns such as "fr/node/*". Keep matching those. This
+    // also allows a pattern to apply to one language only.
+    if ($language_prefix !== '') {
+      foreach ($current as $check) {
+        $checks[] = $this->pathSlashCut($this->addLanguagePrefix($check, $language_prefix));
+      }
+    }
+    // Before 8.x-2.3 the paths were matched with the base path in front, so
+    // sites installed in a subdirectory can have patterns such as
+    // "subdirectory/node/*". Keep matching those. The path as requested is
+    // included, as it was matched with its language prefix.
+    if ($base_path !== '') {
+      foreach (array_merge($checks, [$this->pathSlashCut($path)]) as $check) {
+        $checks[] = $this->pathSlashCut($base_path . '/' . $check);
+      }
+    }
     $redirect = $this->matchPaths($checks, $paths['include'], $is_front_page)
       && !$this->matchPaths($checks, $paths['exclude'], $is_front_page);
+
+    // Optionally leave paths that do not exist alone, so the user gets the
+    // "Page not found" page instead of the login page. This is only checked
+    // for paths that would be redirected, as it has to match a route.
+    if ($redirect && $this->configFactory->get('anonymous_login_extranet.settings')->get('validate_paths')) {
+      $redirect = (bool) $this->pathValidator->getUrlIfValidWithoutAccessCheck($current['path']);
+    }
 
     // See if we're going to redirect.
     if ($redirect) {
@@ -280,13 +313,21 @@ class AnonymousLoginExtranetSubscriber implements EventSubscriberInterface {
         $this->messenger()->addStatus($message);
       }
 
+      // Redirect to the login, keeping the path as it was requested as the
+      // destination. The alias of a requested system path is not used: the
+      // anonymous user may not have access to the page, and an alias can
+      // reveal that the page exists and what it is about.
+      // Keep the language prefix, so the user returns to the page in the
+      // language they requested it in.
+      $destination = $this->addLanguagePrefix($request_path, $language_prefix, $base_path);
+
       // Ensure the query is also passed along. Use the query string of the
       // request rather than the query parameters, which other code can change
-      // without changing the query string.
-      $query = '';
-      $query_string = $request->getQueryString();
-      if ($query_string !== NULL) {
-        $query = '?' . str_replace('&', '%26', $query_string);
+      // without changing the query string. A destination in the query string
+      // is dropped, as it would send the user elsewhere after logging in.
+      $query_string = $this->removeDestination((string) $request->getQueryString());
+      if ($query_string !== '') {
+        $destination .= '?' . $query_string;
       }
 
       // Remove destination parameter from current request
@@ -295,11 +336,10 @@ class AnonymousLoginExtranetSubscriber implements EventSubscriberInterface {
         $request->query->remove('destination');
       }
 
-      // Redirect to the login, keeping the requested alias as the destination.
-      // Keep the language prefix, so the user returns to the page in the
-      // language they requested it in.
-      $destination = $this->addLanguagePrefix($current['alias'], $language_prefix, $base_path);
-      $event->setResponse(new RedirectResponse($login_page . '?destination=' . $destination . $query));
+      // Encode the destination as a single query parameter, so that its own
+      // query string, including encoded characters, comes back unchanged.
+      $query = UrlHelper::buildQuery(['destination' => $destination]);
+      $event->setResponse(new RedirectResponse($login_page . '?' . $query));
     }
   }
 
@@ -350,6 +390,29 @@ class AnonymousLoginExtranetSubscriber implements EventSubscriberInterface {
   }
 
   /**
+   * Removes destination parameters from a query string.
+   *
+   * Other parameters are kept exactly as they are, including their encoding,
+   * order and repeated names.
+   *
+   * @param string $query_string
+   *   The query string, without the leading question mark.
+   *
+   * @return string
+   *   The query string without destination parameters.
+   */
+  protected function removeDestination(string $query_string): string {
+    $parameters = array_filter(explode('&', $query_string), function ($parameter) {
+      if ($parameter === '') {
+        return FALSE;
+      }
+      $name = urldecode(explode('=', $parameter, 2)[0]);
+      return $name !== 'destination' && strpos($name, 'destination[') !== 0;
+    });
+    return implode('&', $parameters);
+  }
+
+  /**
    * Splits the URL language prefix off a path.
    *
    * @param string $path
@@ -397,10 +460,25 @@ class AnonymousLoginExtranetSubscriber implements EventSubscriberInterface {
    *
    * @return string[]
    *   The non-empty language prefixes, keyed by language code. Empty when the
-   *   site is not multilingual or does not use path prefixes.
+   *   site is not multilingual, does not use path prefixes or does not detect
+   *   the language from the URL.
    */
   protected function getLanguagePrefixes() {
     if (!$this->languageManager instanceof ConfigurableLanguageManagerInterface || !$this->languageManager->isMultilingual()) {
+      return [];
+    }
+    // Core only strips prefixes when URL detection is enabled for a
+    // configurable language type.
+    $types = $this->configFactory->get('language.types');
+    $url_detection = FALSE;
+    foreach ($types->get('configurable') ?? [] as $type) {
+      $enabled = $types->get('negotiation')[$type]['enabled'] ?? [];
+      if (isset($enabled[LanguageNegotiationUrl::METHOD_ID])) {
+        $url_detection = TRUE;
+        break;
+      }
+    }
+    if (!$url_detection) {
       return [];
     }
     $config = $this->configFactory->get('language.negotiation')->get('url');
