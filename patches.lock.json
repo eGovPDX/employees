@@ -1,5 +1,5 @@
 {
-    "_hash": "e60311f43cb1fe537d4e3c7d95c76f4192db1fc76b4daa45cbe40e91823334ea",
+    "_hash": "facb707d49e9dfda97df730b6e5c069783f5d030ee0bacccabcd6ad334663e3f",
     "patches": {
         "drupal/core": [
             {
@@ -281,6 +281,18 @@
                 "description": "3270462 - Set a default value in the publish / unpublish state dropdowns (PE-477)",
                 "url": "https://www.drupal.org/files/issues/2023-04-19/3270462-25.patch",
                 "sha256": "3a92e56982b7ca9205833fa8946718d22f3bfb47a21dea879f9e8efa16a93f34",
+                "depth": 1,
+                "extra": {
+                    "provenance": "patches-file:patches.json"
+                }
+            }
+        ],
+        "drupal/search_api_solr": [
+            {
+                "package": "drupal/search_api_solr",
+                "description": "3636939 - Add the array return type hint to Terms::getAutocompleteSuggestions() ",
+                "url": "https://git.drupalcode.org/project/search_api_solr/-/merge_requests/102.patch",
+                "sha256": "d23369f1fb4133ec983f89f67e6c593d5d88e0bdbbc8e23f8ebbe26e9835da62",
                 "depth": 1,
                 "extra": {
                     "provenance": "patches-file:patches.json"

@@ -38,7 +38,6 @@ third_party_settings:
         open: false
         description: ''
         required_fields: true
-        weight: 0
     group_group_contact:
       children:
         - field_group_contact
@@ -156,6 +155,14 @@ content:
           type: ''
           list: ''
           add: Add
+  field_redirects:
+    type: text_textfield
+    weight: 50
+    region: content
+    settings:
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
   label:
     type: string_textfield
     weight: 0
