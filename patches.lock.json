@@ -1,5 +1,5 @@
 {
-    "_hash": "e60311f43cb1fe537d4e3c7d95c76f4192db1fc76b4daa45cbe40e91823334ea",
+    "_hash": "bfe9f42ba06ead9c04baa104511762a283890e46dd21cc8ce9fd57947e5d77e5",
     "patches": {
         "drupal/core": [
             {
@@ -67,6 +67,16 @@
                 "description": "PE-479 - Update media library so that documents are the default first media type",
                 "url": "patches/pe-479-media-library-default-documents.patch",
                 "sha256": "13c8a376e8de1d01ce41445f11b85296c3ebfb1a2bc3a923758c1f97ad68a281",
+                "depth": 2,
+                "extra": {
+                    "provenance": "patches-file:patches.json"
+                }
+            },
+            {
+                "package": "drupal/core",
+                "description": "PE-616 - Preview when uploading image is misaligned",
+                "url": "patches/pe-616-media-library-image-preview.patch",
+                "sha256": "3ccf6e0a1db49755a31b1c6926ed900c09aee259132fdd63a370339260ec2e56",
                 "depth": 2,
                 "extra": {
                     "provenance": "patches-file:patches.json"
