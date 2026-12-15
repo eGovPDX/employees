@@ -421,16 +421,15 @@ jobs:
     <<: *clone_live_database
 
 orbs:
-  percy: percy/agent@0.1.2
+  # percy: percy/agent@0.1.2
   jira: circleci/jira@2.2.0
 
 # Declare a workflow that runs all of our jobs in parallel.
 workflows:
-  version: 2
   deploy_and_test:
     when:
       not:
-        equal: [ scheduled_pipeline, << pipeline.trigger_source >> ]
+        equal: [ schedule, << pipeline.trigger.type >> ]
     jobs:
       - deploy
       - tests:
@@ -446,7 +445,7 @@ workflows:
   update_database:
     when:
       and:
-        - equal: [ scheduled_pipeline, << pipeline.trigger_source >> ]
+        - equal: [ schedule, << pipeline.trigger.type >> ]
         - or:
           - equal: [ "Update Sandbox Database", << pipeline.schedule.name >> ]
           - equal: [ "Update Dev Database", << pipeline.schedule.name >> ]
