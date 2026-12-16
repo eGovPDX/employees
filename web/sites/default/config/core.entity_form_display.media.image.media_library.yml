@@ -11,6 +11,7 @@ dependencies:
   module:
     - field_states_ui
     - image_widget_crop
+    - text
 _core:
   default_config_hash: BMLrK4zKp8-FFnMseBdT_6h6YipUsKRfbDf_3WUB5HA
 id: media.image.media_library
@@ -47,6 +48,14 @@ content:
         form:
           type: ''
           list: ''
+  field_redirects:
+    type: text_textfield
+    weight: 50
+    region: content
+    settings:
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
   name:
     type: string_textfield
     weight: 0

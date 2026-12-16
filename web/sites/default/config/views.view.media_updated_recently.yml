@@ -6,6 +6,7 @@ dependencies:
     - media.type.remote_video
   module:
     - media
+    - smart_date
     - user
 id: media_updated_recently
 label: 'Media updated recently'
@@ -450,6 +451,8 @@ display:
             min_placeholder: ''
             max_placeholder: ''
             placeholder: ''
+            min_label: Min
+            max_label: Max
           is_grouped: false
           group_info:
             label: ''

@@ -11,6 +11,8 @@ dependencies:
     - field.field.media.remote_document.field_mime_type
     - field.field.media.remote_document.field_tags
     - media.type.remote_document
+  module:
+    - text
 id: media.remote_document.media_library
 targetEntityType: media
 bundle: remote_document
@@ -52,6 +54,14 @@ content:
   field_mime_type:
     type: string_textfield
     weight: 6
+    region: content
+    settings:
+      size: 60
+      placeholder: ''
+    third_party_settings: {  }
+  field_redirects:
+    type: text_textfield
+    weight: 50
     region: content
     settings:
       size: 60

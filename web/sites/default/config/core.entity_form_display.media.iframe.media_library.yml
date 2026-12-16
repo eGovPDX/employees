@@ -12,6 +12,7 @@ dependencies:
     - media.type.iframe
   module:
     - image
+    - text
 id: media.iframe.media_library
 targetEntityType: media
 bundle: iframe
@@ -42,6 +43,14 @@ content:
     settings:
       progress_indicator: throbber
       preview_image_style: thumbnail
+    third_party_settings: {  }
+  field_redirects:
+    type: text_textfield
+    weight: 50
+    region: content
+    settings:
+      size: 60
+      placeholder: ''
     third_party_settings: {  }
   field_summary:
     type: string_textfield
