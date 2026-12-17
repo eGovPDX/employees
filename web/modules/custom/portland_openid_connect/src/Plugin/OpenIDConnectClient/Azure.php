@@ -14,7 +14,7 @@ use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\RequestException;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 use Symfony\Component\HttpFoundation\RequestStack;
-
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  *
@@ -91,7 +91,7 @@ class Azure extends OpenIDConnectClientBase {
   /**
    * Overrides OpenIDConnectClientBase::buildConfigurationForm().
    */
-  public function buildConfigurationForm(array $form, FormStateInterface $form_state) {
+  public function buildConfigurationForm(array $form, FormStateInterface $form_state):array {
     $form = parent::buildConfigurationForm($form, $form_state);
     
     // Ensure that the client_id and client_secret values are blank because they will be retrieved from 
@@ -138,7 +138,7 @@ class Azure extends OpenIDConnectClientBase {
   /**
    * Overrides OpenIDConnectClientBase::getEndpoints().
    */
-  public function getEndpoints() {
+  public function getEndpoints():array {
     return [
       'authorization' => $this->configuration['authorization_endpoint'],
       'token' => $this->configuration['token_endpoint'],
@@ -152,10 +152,13 @@ class Azure extends OpenIDConnectClientBase {
    * @param string $scope
    *   A string of scopes.
    *
-   * @return \Drupal\Core\Routing\TrustedRedirectResponse
-   *   A trusted redirect response object.
+   * @param array $additional_params
+   *   An array of additional parameters to add to the authorization request.
+   * 
+   * @return Symfony\Component\HttpFoundation\Response
+   *   A redirect response object.
    */
-  public function authorize($scope = 'openid email') {
+  public function authorize($scope = 'openid email', array $additional_params = []): Response {
     $language_none = \Drupal::languageManager()
       ->getLanguage(LanguageInterface::LANGCODE_NOT_APPLICABLE);
     $redirect_uri = Url::fromRoute(
@@ -202,7 +205,7 @@ class Azure extends OpenIDConnectClientBase {
    * @return array|bool
    *   A result array or false.
    */
-  public function retrieveTokens($authorization_code) {
+  public function retrieveTokens($authorization_code): ?array {
     // Exchange `code` for access token and ID token.
     $redirect_uri = Url::fromRoute(
       'openid_connect.redirect_controller_redirect',
@@ -258,7 +261,7 @@ class Azure extends OpenIDConnectClientBase {
    * @return array|bool
    *   A result array or false.
    */
-  public function retrieveUserInfo($access_token) {
+  public function retrieveUserInfo($access_token): ?array {
     $firstname_property = 'givenName';
     $lastname_property = 'surname';
     $primary_email_property = 'mail';

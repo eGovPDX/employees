@@ -38,7 +38,7 @@
         "drupal/edit_media_modal": "^2.0",
         "drupal/embed": "^1.3",
         "drupal/entity_browser": "^2.4",
-        "drupal/entity_usage": "^2.0@beta",
+        "drupal/entity_usage": "^5.0",
         "drupal/environment_indicator": "^4.0",
         "drupal/eva": "^3.1",
         "drupal/extlink": "^3.0",
@@ -88,13 +88,12 @@
         "drupal/scheduler": "^2.0.0-rc8",
         "drupal/scheduler_content_moderation_integration": "^3.0",
         "drupal/search_api_autocomplete": "^1.6",
-        "drupal/search_api_fast": "^2.3",
+        "drupal/search_api_fast": "^3.0",
         "drupal/search_api_pantheon": "^8",
         "drupal/search_api_solr": "^4.3",
         "drupal/seckit": "^2.0",
         "drupal/select2": "^2.0",
         "drupal/sendgrid_integration": "^2.1",
-        "drupal/show_email": "^1.2",
         "drupal/simple_gmap": "^4.0",
         "drupal/smart_date": "^4.0",
         "drupal/smart_trim": "^2.0",
@@ -107,7 +106,7 @@
         "drupal/tour": "^3.0",
         "drupal/twig_tools": "^2.0",
         "drupal/twig_tweak": "^3.1",
-        "drupal/upgrade_status": "^4.3",
+        "drupal/upgrade_status": "^5.0",
         "drupal/views_bulk_edit": "^3.0",
         "drupal/views_bulk_operations": "^4.1",
         "drupal/views_data_export": "^1.1",
@@ -115,7 +114,7 @@
         "drush/drush": "^13.6",
         "fengyuanchen/cropper": "dev-master",
         "jquery/inputmask": "^5.0",
-        "mglaman/composer-drupal-lenient": "^1.0",
+        "mglaman/composer-drupal-lenient": "^2.0",
         "mglaman/phpstan-drupal": "^2.0",
         "npm-asset/select2": "^4.1",
         "oomphinc/composer-installers-extender": "^2.0",
@@ -168,6 +167,9 @@
             "phpstan/extension-installer": true,
             "symfony/runtime": true,
             "wikimedia/composer-merge-plugin": true
+        },
+        "platform": {
+            "php": "8.4.28"
         }
     },
     "extra": {
@@ -211,7 +213,7 @@
             "patches-file": "patches.json"
         },
         "drupal-lenient": {
-            "allowed-list": ["drupal/bulk_user_registration", "drupal/field_states_ui", "drupal/show_email"]
+            "allowed-list": ["drupal/bulk_user_registration", "drupal/field_states_ui"]
         }
     },
     "minimum-stability": "dev",

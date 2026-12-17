@@ -1,5 +1,5 @@
 {
-    "_hash": "8fb997469a49ceec78276e30b5123bf08aae9757fdd8bc91a1b13bbfe9dbbe14",
+    "_hash": "d9d49ecd7d9cb68c697834b1ba620315f0d5ca396fb1d25a12cf1cc3dca49753",
     "patches": {
         "drupal/core": [
             {
@@ -15,8 +15,8 @@
             {
                 "package": "drupal/core",
                 "description": "2797583 - Dynamically provide action plugins for every moderation state change",
-                "url": "https://www.drupal.org/files/issues/2020-12-19/2797583-181.patch",
-                "sha256": "d6767ddb98de528310c77943e78b9e8ae95a8143bb77612084162418d5b7c719",
+                "url": "https://git.drupalcode.org/project/drupal/-/merge_requests/16528.patch",
+                "sha256": "65464f49e04d51441981e01b140482cf33ea57a6562c76b83799db475352810e",
                 "depth": 2,
                 "extra": {
                     "provenance": "patches-file:patches.json"
@@ -67,6 +67,16 @@
                 "description": "PE-479 - Update media library so that documents are the default first media type",
                 "url": "patches/pe-479-media-library-default-documents.patch",
                 "sha256": "13c8a376e8de1d01ce41445f11b85296c3ebfb1a2bc3a923758c1f97ad68a281",
+                "depth": 2,
+                "extra": {
+                    "provenance": "patches-file:patches.json"
+                }
+            },
+            {
+                "package": "drupal/core",
+                "description": "PE-616 - Preview when uploading image is misaligned",
+                "url": "patches/pe-616-media-library-image-preview.patch",
+                "sha256": "3ccf6e0a1db49755a31b1c6926ed900c09aee259132fdd63a370339260ec2e56",
                 "depth": 2,
                 "extra": {
                     "provenance": "patches-file:patches.json"
@@ -263,18 +273,6 @@
                 }
             }
         ],
-        "drupal/rabbit_hole": [
-            {
-                "package": "drupal/rabbit_hole",
-                "description": "3516167 - Fix Multiple Implicit Nullable Parameters for PHP 8.4 Compatibility",
-                "url": "https://www.drupal.org/files/issues/2026-03-20/3516167-8-x-1.x-52.patch",
-                "sha256": "f886ca76de0d2a8d9307cb523f56fa54dfc1282b1d9086c415713dded5d9c057",
-                "depth": 1,
-                "extra": {
-                    "provenance": "patches-file:patches.json"
-                }
-            }
-        ],
         "drupal/redirect": [
             {
                 "package": "drupal/redirect",
@@ -299,24 +297,24 @@
                 }
             }
         ],
-        "drupal/search_api_group_filtering": [
+        "drupal/search_api_solr": [
             {
-                "package": "drupal/search_api_group_filtering",
-                "description": "3029582 - Fix handling of Views filter groups",
-                "url": "https://www.drupal.org/files/issues/2022-07-30/3029582-13--fix_views_filter_groups_handling.patch",
-                "sha256": "30f0d2d6196568748636ff6ea849fd79a93d933658513438e0ea61d2e70646e3",
+                "package": "drupal/search_api_solr",
+                "description": "3636939 - Add the array return type hint to Terms::getAutocompleteSuggestions() ",
+                "url": "https://git.drupalcode.org/project/search_api_solr/-/merge_requests/102.patch",
+                "sha256": "d23369f1fb4133ec983f89f67e6c593d5d88e0bdbbc8e23f8ebbe26e9835da62",
                 "depth": 1,
                 "extra": {
                     "provenance": "patches-file:patches.json"
                 }
             }
         ],
-        "drupal/show_email": [
+        "drupal/search_api_group_filtering": [
             {
-                "package": "drupal/show_email",
-                "description": "3485932 - D11 compatibility of show email address",
-                "url": "https://www.drupal.org/files/issues/2025-10-21/show_email-d11-compatibility.patch",
-                "sha256": "5468e2a7014ec07838f7896640477dc91cc3feb7cd1623f86485ac037fb84d2f",
+                "package": "drupal/search_api_group_filtering",
+                "description": "3029582 - Fix handling of Views filter groups",
+                "url": "https://www.drupal.org/files/issues/2022-07-30/3029582-13--fix_views_filter_groups_handling.patch",
+                "sha256": "30f0d2d6196568748636ff6ea849fd79a93d933658513438e0ea61d2e70646e3",
                 "depth": 1,
                 "extra": {
                     "provenance": "patches-file:patches.json"
@@ -351,8 +349,8 @@
             {
                 "package": "smillart/wai-aria-patterns-and-widgets",
                 "description": "POWR-1879 Set hidden value to until-found",
-                "url": "https://github.com/smillart/WAI-ARIA-Patterns-And-Widgets/pull/22.patch",
-                "sha256": "936e2fcaa44ece382bf6833530783f8f2190a1870cf2fedb025d5a2231568138",
+                "url": "https://github.com/smillart/WAI-ARIA-Patterns-And-Widgets/pull/22.diff",
+                "sha256": "721db6979b0eb9f6fa9f423bb430b1c430a4fd8bb25b7fb17cb3dde698104717",
                 "depth": 1,
                 "extra": {
                     "provenance": "patches-file:patches.json"

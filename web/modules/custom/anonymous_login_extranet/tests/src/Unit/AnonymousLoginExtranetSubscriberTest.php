@@ -7,6 +7,7 @@ use Drupal\anonymous_login_extranet\EventSubscriber\AnonymousLoginExtranetSubscr
 use Drupal\Tests\UnitTestCase;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\HttpKernel\HttpKernelInterface;
 
 /**
@@ -55,10 +56,65 @@ class AnonymousLoginExtranetSubscriberTest extends UnitTestCase {
       ['/node-2-alias', '/node-2-alias'],
       // Include array contains '*' and node/1, node/test is not in
       // exclude array.
-      ['/node/1', '/user/login', '/node-1-alias'],
+      ['/node/1', '/user/login', '/node/1'],
       ['/node-1-alias', '/user/login'],
       ['/node/test', '/user/login'],
     ];
+  }
+
+  /**
+   * Tests preserving the requested path and safely encoding its query string.
+   *
+   * @covers ::redirect
+   */
+  public function testRedirectUsesRequestedPathAndQuery() {
+    $event = $this->callOnKernelRequestCheckRedirect('/node/1?a=1&destination=/elsewhere&b=2');
+
+    $this->assertSame(
+      '/user/login?destination=/node/1%3Fa%3D1%26b%3D2',
+      $event->getResponse()->getTargetUrl()
+    );
+  }
+
+  /**
+   * Tests optionally validating a path before redirecting.
+   *
+   * @covers ::redirect
+   */
+  public function testValidatePaths() {
+    $valid_event = $this->callOnKernelRequestCheckRedirect('/node/1', ['*'], TRUE, TRUE);
+    $this->assertTrue($valid_event->hasResponse());
+
+    $invalid_event = $this->callOnKernelRequestCheckRedirect('/node/999', ['*'], TRUE, FALSE);
+    $this->assertFalse($invalid_event->hasResponse());
+  }
+
+  /**
+   * Tests matching a legacy pattern that includes a site's base path.
+   *
+   * @covers ::redirect
+   */
+  public function testLegacyBasePathPattern() {
+    $event = $this->callOnKernelRequestCheckRedirect('/web/node/1', ['web/node/*'], FALSE, FALSE, '/web');
+
+    $this->assertSame(
+      '/web/user/login?destination=/web/node/1',
+      $event->getResponse()->getTargetUrl()
+    );
+  }
+
+  /**
+   * Tests matching a legacy pattern that includes a URL language prefix.
+   *
+   * @covers ::redirect
+   */
+  public function testLegacyLanguagePrefixPattern() {
+    $event = $this->callOnKernelRequestCheckRedirect('/uk/node/1', ['uk/node/*'], FALSE, FALSE, '', TRUE);
+
+    $this->assertSame(
+      '/user/login?destination=/uk/node/1',
+      $event->getResponse()->getTargetUrl()
+    );
   }
 
   /**
@@ -70,8 +126,9 @@ class AnonymousLoginExtranetSubscriberTest extends UnitTestCase {
    * @return \Symfony\Component\HttpKernel\Event\RequestEvent
    *   THe response event.
    */
-  protected function callOnKernelRequestCheckRedirect($request_uri) {
-    $event = $this->getGetResponseEventStub($request_uri);
+  protected function callOnKernelRequestCheckRedirect($request_uri, ?array $config_paths = NULL, $validate_paths = FALSE, $path_exists = FALSE, $base_path = '', $language_prefixes = FALSE) {
+    $config_paths = $config_paths ?? ['*', '~/node/2'];
+    $event = $this->getGetResponseEventStub($request_uri, $base_path);
     $request = $event->getRequest();
 
     $state = $this->createMock('Drupal\Core\State\StateInterface');
@@ -126,9 +183,8 @@ class AnonymousLoginExtranetSubscriberTest extends UnitTestCase {
       });
 
     $paths = [
-      'include' => ['*'],
+      'include' => $config_paths,
       'exclude' => [
-        'node/2',
         'user/reset/*',
         'cron/*',
         'sites/default/files/*',
@@ -158,30 +214,52 @@ class AnonymousLoginExtranetSubscriberTest extends UnitTestCase {
     $module_handler->expects($this->any())
       ->method('alter')
       ->willReturn($paths);
+    $valid_url = $this->createMock('Drupal\Core\Url');
+    $valid_url->method('getInternalPath')->willReturn('user/login');
     $path_validator = $this->createMock('Drupal\Core\Path\PathValidatorInterface');
     $path_validator->expects($this->any())
       ->method('getUrlIfValidWithoutAccessCheck')
-      ->willReturn(FALSE);
+      ->willReturnCallback(function ($path) use ($validate_paths, $path_exists, $valid_url) {
+        return $path !== '/user/login' && $validate_paths && $path_exists ? $valid_url : FALSE;
+      });
     $current_path = $this->createMock('Drupal\Core\Path\CurrentPathStack');
     $current_path->expects($this->any())
       ->method('getPath')
       ->with($request)
       ->willReturn($request->getPathInfo());
 
-    $subscriber = new AnonymousLoginExtranetSubscriber(
-      $this->getConfigFactoryStub(
-        [
-          'anonymous_login_extranet.settings' =>
-          [
-            'paths' => [
-              '*',
-              '~/node/2',
-            ],
-            'login_path' => '/user/login',
+    $config = [
+      'anonymous_login_extranet.settings' => [
+        'paths' => $config_paths,
+        'login_path' => '/user/login',
+        'validate_paths' => $validate_paths,
+      ],
+      'system.site' => ['page.front' => '<front>'],
+    ];
+    $language_manager = NULL;
+    if ($language_prefixes) {
+      $config['language.types'] = [
+        'configurable' => ['language_interface'],
+        'negotiation' => [
+          'language_interface' => [
+            'enabled' => ['language-url' => TRUE],
           ],
-          'system.site' => ['page.front' => '<front>'],
-        ]
-      ),
+        ],
+      ];
+      $config['language.negotiation'] = [
+        'url' => [
+          'source' => 'path_prefix',
+          'prefixes' => ['en' => '', 'uk' => 'uk'],
+        ],
+      ];
+      $language_manager = $this->createMock('Drupal\language\ConfigurableLanguageManagerInterface');
+      $language_manager->method('isMultilingual')->willReturn(TRUE);
+    }
+
+    $request_stack = new RequestStack();
+    $request_stack->push($request);
+    $subscriber = new AnonymousLoginExtranetSubscriber(
+      $this->getConfigFactoryStub($config),
       $state,
       $current_user,
       $path_matcher,
@@ -189,7 +267,9 @@ class AnonymousLoginExtranetSubscriberTest extends UnitTestCase {
       $module_handler,
       $path_validator,
       $current_path,
-      FALSE
+      $request_stack,
+      $language_manager,
+      'cli-server'
     );
 
     // Run the main redirect method.
@@ -207,8 +287,8 @@ class AnonymousLoginExtranetSubscriberTest extends UnitTestCase {
    * @return \Symfony\Component\HttpKernel\Event\RequestEvent
    *   The get response event object.
    */
-  protected function getGetResponseEventStub($request_uri) {
-    $request = Request::create($request_uri, 'GET', [], [], [], ['SCRIPT_NAME' => 'index.php']);
+  protected function getGetResponseEventStub($request_uri, $base_path = '') {
+    $request = Request::create($request_uri, 'GET', [], [], [], ['SCRIPT_NAME' => $base_path . '/index.php']);
 
     $http_kernel = $this->createMock('\Symfony\Component\HttpKernel\HttpKernelInterface');
     $request_type = defined('\Symfony\Component\HttpKernel\HttpKernelInterface::MAIN_REQUEST') ?
