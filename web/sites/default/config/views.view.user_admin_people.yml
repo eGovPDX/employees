@@ -1820,6 +1820,8 @@ display:
             min_placeholder: ''
             max_placeholder: ''
             placeholder: ''
+            min_label: Min
+            max_label: Max
           is_grouped: true
           group_info:
             label: 'Search boost'
@@ -3033,10 +3035,10 @@ display:
       filename: 'people-[date:html_datetime].csv'
       automatic_download: false
       export_limit: 0
+      export_filesystem: private
       custom_redirect_path: false
       redirect_to_display: none
       include_query_params: false
-      export_filesystem: private
     cache_metadata:
       max-age: -1
       contexts:

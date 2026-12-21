@@ -1,5 +1,5 @@
 {
-    "_hash": "d9d49ecd7d9cb68c697834b1ba620315f0d5ca396fb1d25a12cf1cc3dca49753",
+    "_hash": "3704553d5fae254bd736d83d2e015026397faf67ce2e8f1dfc8279f55144907d",
     "patches": {
         "drupal/core": [
             {
@@ -17,16 +17,6 @@
                 "description": "2797583 - Dynamically provide action plugins for every moderation state change",
                 "url": "https://git.drupalcode.org/project/drupal/-/merge_requests/16528.patch",
                 "sha256": "65464f49e04d51441981e01b140482cf33ea57a6562c76b83799db475352810e",
-                "depth": 2,
-                "extra": {
-                    "provenance": "patches-file:patches.json"
-                }
-            },
-            {
-                "package": "drupal/core",
-                "description": "3114467 - 'Negate' form value for condition plugins should be cast to boolean in validation (for Google Tag Manager)",
-                "url": "https://www.drupal.org/files/issues/2023-11-06/3114467-30.patch",
-                "sha256": "159e3cb57ac5648fceb11c6f07182b773a848e7830eea76cc9591af9bedcbdbe",
                 "depth": 2,
                 "extra": {
                     "provenance": "patches-file:patches.json"
@@ -74,19 +64,9 @@
             },
             {
                 "package": "drupal/core",
-                "description": "PE-616 - Preview when uploading image is misaligned",
-                "url": "patches/pe-616-media-library-image-preview.patch",
-                "sha256": "3ccf6e0a1db49755a31b1c6926ed900c09aee259132fdd63a370339260ec2e56",
-                "depth": 2,
-                "extra": {
-                    "provenance": "patches-file:patches.json"
-                }
-            },
-            {
-                "package": "drupal/core",
                 "description": "3410100 - [10.2 regression] CKEditor 5 breaks when Source editing button is added and \"Manually editable HTML tags\" are specified",
-                "url": "https://www.drupal.org/files/issues/2026-07-06/3410100-112-mr-12509.patch",
-                "sha256": "ffb026483a1e4fb86ff050a5808b9bb377ed7541244ea0d987cbea00611ef97f",
+                "url": "https://www.drupal.org/files/issues/2026-12-14/drupal-ckeditor5-source-editing-11.4-11.5-3410100-114.patch",
+                "sha256": "3ab4e16a036c344222cf63544ea451db3cec18df78f042829f317b32d8228002",
                 "depth": 2,
                 "extra": {
                     "provenance": "patches-file:patches.json"
@@ -141,6 +121,18 @@
                 "description": "3124167 - Provide an accessible variant (MR #13 @ df3c1110)",
                 "url": "patches/ckeditor-accordion-mr-13-df3c1110-v3.patch",
                 "sha256": "3b727f81159e12e3e5265c5bfe50de38fcea0b9369b6df3671b2ea8d177a0f5b",
+                "depth": 1,
+                "extra": {
+                    "provenance": "patches-file:patches.json"
+                }
+            }
+        ],
+        "drupal/claro": [
+            {
+                "package": "drupal/claro",
+                "description": "PE-616 - Preview when uploading image is misaligned",
+                "url": "patches/pe-616-media-library-image-preview.patch",
+                "sha256": "6f04891dd67b6cb047fbbab93085648f3231294484fc92470c22f15cf2363818",
                 "depth": 1,
                 "extra": {
                     "provenance": "patches-file:patches.json"
