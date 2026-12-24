@@ -1,5 +1,5 @@
 {
-    "_hash": "3704553d5fae254bd736d83d2e015026397faf67ce2e8f1dfc8279f55144907d",
+    "_hash": "922076f0403f84be58dae5fd794ed4f7a06659415e0c6de76cabb915656dabc2",
     "patches": {
         "drupal/core": [
             {
@@ -177,6 +177,16 @@
                 "description": "3336280 - avoid fatal error when group argument to GroupAccessResult:: allowedIfHasGroupPermissions() is NULL",
                 "url": "https://git.drupalcode.org/project/group/-/merge_requests/121.patch",
                 "sha256": "aab5a3a1bd680fde56ca387195b25d21dcc2769396317d8f3a505d4d32d8bddf",
+                "depth": 1,
+                "extra": {
+                    "provenance": "patches-file:patches.json"
+                }
+            },
+            {
+                "package": "drupal/group",
+                "description": "3565948 - \"The container was serialized\" error in group entity forms with AJAX widgets",
+                "url": "patches/3565948-group-form-serialization-error.patch",
+                "sha256": "a35122232b11b3e7ea114c573e761064b9bf6db10f0d42d2f4003b88514d13a3",
                 "depth": 1,
                 "extra": {
                     "provenance": "patches-file:patches.json"
